@@ -89,7 +89,13 @@ $('#grid').onclick=()=>{
  stopMotion();draw();
 };
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+let inputFrame=0,pendingPointer=null,lastMatchTime=-Infinity,lastPreview=null;
+function cancelInput(){
+ cancelAnimationFrame(inputFrame);inputFrame=0;pendingPointer=null;
+ board.classList.remove('dragging');lastPreview=null;
+}
 function stopMotion(){
+ cancelInput();
  cancelAnimationFrame(settling);settling=0;
  turning?.cancel();turning=null;
 }
@@ -235,20 +241,30 @@ function draw(ps=won?goal:layers,curled='',live=null){
  // Keep the desk fixed until the completed model is displayed.
  const [x,y,X,Y]=Fold.bounds(won&&!level.outline?goal:[level.start]);
  const frame=level.outline;
- if(frame&&drag){
+ if(frame&&drag&&performance.now()-lastMatchTime>=120){
+  lastMatchTime=performance.now();
   const pct=Math.round(100*Match.score(mask,Match.mask(live?.next||layers,true)));
   $('#step').textContent='Khớp '+pct+'%';
   $('#bars b').style.background='linear-gradient(to right,#8664fb '+pct+'%,#eae7f7 '+pct+'%)';
  }
  const scale=Math.min(won?1.5:1.35,400/Math.max(X-x,Y-y));
+ const paperMarkup=curled||(!won&&selected>=0?layerView(level,ps,selected):paper(level,ps,!won));
+ const overlay=(live?creaseLine(live,true):'')+
+ (won&&!curled?level.face:guide?guides(guide,layers,0,live):'')+
+ (live?.pin?'<g id="snapPoint" pointer-events="none" transform="translate('+live.pin.join(' ')+') scale('+drag.inv.a+')"><circle r="8" fill="#fff" stroke="#6742db" stroke-width="2"/><circle r="4" fill="#6742db"/></g>':'');
+ // Preserve the desk, target and drawing transform while dragging.
+ const interaction=board.querySelector('#interaction');
+ if(drag&&interaction){
+  board.querySelector('.paper').innerHTML=paperMarkup;
+  interaction.innerHTML=overlay;
+  return;
+ }
  board.innerHTML=
  '<g id="drawing" transform="scale('+scale+') translate('+(-(x+X)/2)+' '+(-(y+Y)/2)+')">'+
  (frame?'<rect x="-242" y="-242" width="484" height="484" rx="24" fill="#e6f1ff" stroke="#b5c7ed" stroke-width="2"/><rect x="-241" y="-241" width="482" height="482" rx="24" fill="url(#desk)"/>':'')+
- '<g class="paper">'+(curled||(!won&&selected>=0?layerView(level,ps,selected):paper(level,ps,!won)))+'</g>'+
+ '<g class="paper">'+paperMarkup+'</g>'+
  (frame?'<g id="targetFrame" pointer-events="none" stroke-linejoin="round"><polygon points="'+frame.join(' ')+'" fill="#9464ff" fill-opacity=".10" stroke="white" stroke-width="6"/><polygon points="'+frame.join(' ')+'" fill="none" stroke="'+(won?'#188366':'#34254c')+'" stroke-width="3.4" stroke-dasharray="9 5"/></g>':'')+
- (live?creaseLine(live,true):'')+
- (won&&!curled?level.face:guide?guides(guide,layers,0,live):'')+
- (live?.pin?'<g id="snapPoint" pointer-events="none" transform="translate('+live.pin.join(' ')+') scale('+drag.inv.a+')"><circle r="8" fill="#fff" stroke="#6742db" stroke-width="2"/><circle r="4" fill="#6742db"/></g>':'')+'</g>';
+ '<g id="interaction">'+overlay+'</g></g>';
 }
 function celebrate(){
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
@@ -309,6 +325,7 @@ board.onpointerdown=e=>{
  const a=guide&&distance(p,guide.a)<16*inv.a?guide.a:exact?exact.a:edge.a;
  board.setPointerCapture(e.pointerId);
  drag={id:e.pointerId,inv,a,p,vertices:layers.flat(),touch,normal:edge.normal,threshold:(touch?12:8)*inv.a};
+ lastMatchTime=-Infinity;lastPreview=null;board.classList.add('dragging');
 };
 // Compare all targets in paper coordinates. A small release margin keeps
 // a captured point steady without blocking a closer target.
@@ -377,7 +394,7 @@ function preview(e){
   drag.lock=null;drag.last=null;drag.unit=null;return null;
  }
  if(!constrain(a,b,normal)){drag.last=null;return null}
- if(drag.last&&distance(b,drag.last.b)<(drag.touch?4:2)*inv.a)return drag.last.fold;
+ if(drag.last&&distance(b,drag.last.b)<.15*inv.a)return drag.last.fold;
  const hit=magnet(b),snap=hit?.step,end=hit?hit.pos.slice():b.slice();
  if(normal){
   const axis=drag.axis;
@@ -397,7 +414,10 @@ function preview(e){
  drag.last={b,fold};
  return fold;
 }
-board.onpointermove=e=>{
+function renderPointer(){
+ inputFrame=0;
+ const e=pendingPointer;pendingPointer=null;
+ if(!e)return;
  if(!drag&&e.pointerType==='mouse'){
   const inv=$('#drawing').getScreenCTM().inverse();
   board.style.cursor=!won&&grabEdge(selected<0?layers:[layers[selected]],point(e,inv),inv.a,false)?'grab':'default';
@@ -405,10 +425,17 @@ board.onpointermove=e=>{
  }
  if(drag?.id!==e.pointerId)return;
  const fold=preview(e);
+ if(fold===lastPreview)return;
+ lastPreview=fold;
  if(fold)draw(layers,curledPaper(level,fold,1),fold);else draw();
+}
+board.onpointermove=e=>{
+ pendingPointer={clientX:e.clientX,clientY:e.clientY,pointerId:e.pointerId,pointerType:e.pointerType};
+ if(!inputFrame)inputFrame=requestAnimationFrame(renderPointer);
 };
 board.onpointerup=e=>{
  if(drag?.id!==e.pointerId)return;
+ cancelInput();
  const result=preview(e);drag=null;
  if(!result){update();return}
  const {next,snap}=result;
@@ -437,7 +464,7 @@ board.onpointerup=e=>{
   settle(start);
  }
 };
-board.onpointercancel=()=>{if(drag){drag=null;update()}};
+board.onpointercancel=()=>{cancelInput();if(drag){drag=null;update()}};
 function hint(){
  if(drag||won||(!guide&&!hintCount()))return;
  selected=-1;

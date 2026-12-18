@@ -35,7 +35,7 @@ function curledPaper(l,fold,amount){
   const svg=paper(l,[shape],true)+'<polygon points="'+shape.join(' ')+'" fill="url(#bend)"/>';
   (p.moving?front:back).push(svg);
  }
- return '<defs>'+shine+'</defs>'+back.join('')+'<g style="filter:drop-shadow('+(-nx*radius*.15)+'px '+((.2-ny*.12)*radius)+'px '+radius*.25+'px #39223326)">'+front.join('')+'</g>';
+ return '<defs>'+shine+'</defs>'+back.join('')+'<g>'+front.join('')+'</g>';
 }
 function turnOver(stack){
  return stack.slice().reverse().map(poly=>Object.assign(poly.map(([x,y])=>[-x,y]),{back:!poly.back}));

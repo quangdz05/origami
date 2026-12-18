@@ -52,6 +52,7 @@ h1{font-size:clamp(24px,2vw,30px);font-weight:1000;margin:6px 0;letter-spacing:-
 #board:active{cursor:grabbing}
 #board:focus{outline:none}
 .paper{filter:drop-shadow(0 2px 2px #39223320)}
+#board.dragging .paper{filter:none}
 nav{display:flex;flex-direction:column;gap:26px}
 nav strong{font-weight:800}
 #dismiss{width:42px;height:42px;border-radius:14px;font-size:26px}
