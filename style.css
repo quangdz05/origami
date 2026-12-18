@@ -89,7 +89,7 @@ dialog .row{margin-bottom:8px}
 #list{max-height:min(640px,100dvh - 205px)}
 #par{font-size:14px;color:#6042bf;margin-top:6px}
 #par:empty{display:none}
-.framed #board{filter:drop-shadow(0 5px 0 #b5c7ed)}
+.framed #board{border-radius:6%;box-shadow:0 5px 0 #b5c7ed}
 #hint[aria-pressed=true] span{outline:3px solid var(--purple);outline-offset:3px}
 #hint span{position:relative}
 #hint span:after{content:attr(data-count);position:absolute;top:-7px;right:-7px;padding:2px 6px;border:2px solid white;border-radius:20px;background:#6545d2;color:white;font:900 12px Nunito,sans-serif}

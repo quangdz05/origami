@@ -2,7 +2,7 @@
 // The sheet wraps around a half cylinder. Both halves already lie on
 // the same side of the crease in the flat solution. Map their distances
 // back to the cylinder's projected arc, keeping the grabbed tip fixed.
-function curledPaper(l,fold,amount){
+function curledPaper(l,fold,amount,host=null){
  const {next,a,b}=fold;
  const len=distance(a,b),nx=(a[0]-b[0])/len,ny=(a[1]-b[1])/len;
  const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;
@@ -28,6 +28,24 @@ function curledPaper(l,fold,amount){
  const from=h-radius;
  const shine='<linearGradient id="bend" gradientUnits="userSpaceOnUse" '+at(from)+' x2="'+(mx-nx*(h+radius*.9))+'" y2="'+(my-ny*(h+radius*.9))+'">'+
  '<stop stop-color="#472733" stop-opacity=".16"/><stop offset="1" stop-color="#472733" stop-opacity="0"/></linearGradient>';
+ // Reuse SVG paint layers until a crease changes the layer topology.
+ const signature=host&&[grid,...next.map(p=>p.untouched?'u':p.moving?'m':'f').map((s,i)=>s+Number(!!next[i].back))].join('');
+ const cached=host?.curl;
+ if(cached&&cached.signature===signature){
+  const gradient=cached.gradient;
+  gradient.setAttribute('x1',mx-nx*from);
+  gradient.setAttribute('y1',my-ny*from);
+  gradient.setAttribute('x2',mx-nx*(h+radius*.9));
+  gradient.setAttribute('y2',my-ny*(h+radius*.9));
+  let i=0;
+  for(const moving of [false,true])for(const p of next){
+   if(!!p.moving!==moving)continue;
+   if(p.untouched){i++;continue}
+   const points=wrap(p).join(' ');
+   for(let j=0;j<(grid?3:2);j++)cached.polys[i++].setAttribute('points',points);
+  }
+  return;
+ }
  const back=[],front=[];
  for(const p of next){
   if(p.untouched){back.push('<g opacity=".36">'+paper(l,[p])+'</g>');continue}
@@ -35,7 +53,10 @@ function curledPaper(l,fold,amount){
   const svg=paper(l,[shape],true)+'<polygon points="'+shape.join(' ')+'" fill="url(#bend)"/>';
   (p.moving?front:back).push(svg);
  }
- return '<defs>'+shine+'</defs>'+back.join('')+'<g>'+front.join('')+'</g>';
+ const markup='<defs>'+shine+'</defs>'+back.join('')+'<g>'+front.join('')+'</g>';
+ if(!host)return markup;
+ host.innerHTML=markup;
+ host.curl={signature,gradient:host.querySelector('#bend'),polys:host.querySelectorAll('polygon')};
 }
 function turnOver(stack){
  return stack.slice().reverse().map(poly=>Object.assign(poly.map(([x,y])=>[-x,y]),{back:!poly.back}));

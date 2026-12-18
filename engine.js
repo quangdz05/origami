@@ -136,8 +136,7 @@
 
   // Each scanline stores merged horizontal spans in paper units. Keeping
   // the real row height lets masks of different sizes share a common origin.
-  const ROWS = 448;
-  function mask(layers, anchored=false) {
+  function mask(layers, anchored=false, ROWS=448) {
     const [l,t,r,b] = bounds(layers);
     const cx = anchored?0:(l+r)/2, cy = (t+b)/2, dy = (b-t)/ROWS;
     const rows = Array.from({ length: ROWS }, () => []);
@@ -176,8 +175,8 @@
   function score(a,b) {
     if (!a.area || !b.area) return 0;
     let intersection = 0, i = 0, j = 0;
-    while (i < ROWS && j < ROWS) {
-      const ay = a.offset+(i-ROWS/2)*a.dy, by = b.offset+(j-ROWS/2)*b.dy;
+    while (i < a.rows.length && j < b.rows.length) {
+      const ay = a.offset+(i-a.rows.length/2)*a.dy, by = b.offset+(j-b.rows.length/2)*b.dy;
       const endA = ay+a.dy, endB = by+b.dy;
       const height = Math.min(endA,endB) - Math.max(ay,by);
       if (height > 0) {

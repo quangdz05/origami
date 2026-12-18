@@ -215,10 +215,13 @@ function update(){
  board.setAttribute('aria-label',instruction.textContent);
  draw();
 }
-function creaseLine({a,b},live){
+function creasePath({a,b}){
  const len=distance(a,b),x=(a[0]+b[0])/2,y=(a[1]+b[1])/2;
  const dx=700*(b[1]-a[1])/len,dy=700*(a[0]-b[0])/len;
- const path='M'+[x-dx,y-dy]+' L'+[x+dx,y+dy];
+ return 'M'+[x-dx,y-dy]+' L'+[x+dx,y+dy];
+}
+function creaseLine(step,live){
+ const path=creasePath(step);
  return '<clipPath id="deskEdge"><rect x="-242" y="-242" width="484" height="484" rx="24"/></clipPath>'+
  '<g id="'+(live?'liveCrease':'hintCrease')+'" clip-path="url(#deskEdge)" pointer-events="none" stroke-linecap="round" stroke-dasharray="7 6">'+
  '<path d="'+path+'" stroke="white" stroke-width="4" opacity=".9" vector-effect="non-scaling-stroke"/>'+
@@ -243,18 +246,37 @@ function draw(ps=won?goal:layers,curled='',live=null){
  const frame=level.outline;
  if(frame&&drag&&performance.now()-lastMatchTime>=120){
   lastMatchTime=performance.now();
-  const pct=Math.round(100*Match.score(mask,Match.mask(live?.next||layers,true)));
+  // Use fewer scanlines for the temporary meter. update() scores at full resolution.
+  const pct=Math.round(100*Match.score(mask,Match.mask(live?.next||layers,true,96)));
   $('#step').textContent='Khớp '+pct+'%';
   $('#bars b').style.background='linear-gradient(to right,#8664fb '+pct+'%,#eae7f7 '+pct+'%)';
  }
  const scale=Math.min(won?1.5:1.35,400/Math.max(X-x,Y-y));
- const paperMarkup=curled||(!won&&selected>=0?layerView(level,ps,selected):paper(level,ps,!won));
- const overlay=(live?creaseLine(live,true):'')+
- (won&&!curled?level.face:guide?guides(guide,layers,0,live):'')+
- (live?.pin?'<g id="snapPoint" pointer-events="none" transform="translate('+live.pin.join(' ')+') scale('+drag.inv.a+')"><circle r="8" fill="#fff" stroke="#6742db" stroke-width="2"/><circle r="4" fill="#6742db"/></g>':'');
- // Preserve the desk, target and drawing transform while dragging.
  const interaction=board.querySelector('#interaction');
+ if(drag&&live&&interaction){
+  curledPaper(level,live,1,board.querySelector('.paper'));
+  if(!interaction.querySelector('#liveCrease')){
+   interaction.innerHTML=creaseLine(live,true)+(guide?guides(guide,layers,0,live):'');
+  }else{
+   const d=creasePath(live);
+   for(const path of interaction.querySelectorAll('#liveCrease path'))path.setAttribute('d',d);
+  }
+  let pin=interaction.querySelector('#snapPoint');
+  if(!live.pin)pin?.remove();
+  else{
+   if(!pin){
+    interaction.insertAdjacentHTML('beforeend','<g id="snapPoint" pointer-events="none"><circle r="8" fill="#fff" stroke="#6742db" stroke-width="2"/><circle r="4" fill="#6742db"/></g>');
+    pin=interaction.querySelector('#snapPoint');
+   }
+   pin.setAttribute('transform','translate('+live.pin.join(' ')+') scale('+drag.inv.a+')');
+  }
+  return;
+ }
+ const paperMarkup=curled||(!won&&selected>=0?layerView(level,ps,selected):paper(level,ps,!won));
+ const overlay=won&&!curled?level.face:guide?guides(guide,layers,0,false):'';
+ // Preserve the desk, target and drawing transform while dragging.
  if(drag&&interaction){
+  board.querySelector('.paper').curl=null;
   board.querySelector('.paper').innerHTML=paperMarkup;
   interaction.innerHTML=overlay;
   return;
@@ -388,14 +410,15 @@ function constrain(a,b,normal){
  b[0]=a[0]+travel*ux;b[1]=a[1]+travel*uy;
  return true;
 }
-function preview(e){
+function preview(e,release=false){
  const {a,inv,p,threshold,normal}=drag,b=point(e,inv);
  if(distance(p,b)<threshold||distance(a,b)<6){
   drag.lock=null;drag.last=null;drag.unit=null;return null;
  }
  if(!constrain(a,b,normal)){drag.last=null;return null}
- if(drag.last&&distance(b,drag.last.b)<.15*inv.a)return drag.last.fold;
- const hit=magnet(b),snap=hit?.step,end=hit?hit.pos.slice():b.slice();
+ if(!release&&drag.last&&distance(b,drag.last.b)<.15*inv.a)return drag.last.fold;
+ const hit=magnet(b),tracking=drag.touch&&!release;
+ const snap=tracking?null:hit?.step,end=hit&&!tracking?hit.pos.slice():b.slice();
  if(normal){
   const axis=drag.axis;
   end[1-axis]=a[1-axis];
@@ -405,12 +428,15 @@ function preview(e){
    if(Math.abs(correction)<Math.min(7,7*inv.a))end[axis]+=2*correction;
   }
  }
+ // Show the alignment point while keeping the flap under the finger.
+ const pin=hit?.pos||(tracking&&distance(end,b)>.01?end.slice():null);
+ if(tracking){end[0]=b[0];end[1]=b[1]}
  if(distance(a,end)<6)return null;
  drag.lock=hit?.pos;
  const next=snap?Fold.fold(layers,snap.a,snap.b):Fold.fold(layers,a,end,1,selected);
  if(!next.some(p=>p.moving)||next.every(p=>p.moving))return null;
  if(next.some(p=>p.some(([x,y])=>Math.max(Math.abs(x),Math.abs(y))>240)))return null;
- const fold={next,snap,a:snap?.a||a,b:snap?.b||end,pin:hit?.pos};
+ const fold={next,snap,a:snap?.a||a,b:snap?.b||end,pin};
  drag.last={b,fold};
  return fold;
 }
@@ -427,16 +453,17 @@ function renderPointer(){
  const fold=preview(e);
  if(fold===lastPreview)return;
  lastPreview=fold;
- if(fold)draw(layers,curledPaper(level,fold,1),fold);else draw();
+ if(fold)draw(layers,'',fold);else draw();
 }
 board.onpointermove=e=>{
+ if(drag?drag.id!==e.pointerId:e.pointerType!=='mouse')return;
  pendingPointer={clientX:e.clientX,clientY:e.clientY,pointerId:e.pointerId,pointerType:e.pointerType};
  if(!inputFrame)inputFrame=requestAnimationFrame(renderPointer);
 };
 board.onpointerup=e=>{
  if(drag?.id!==e.pointerId)return;
  cancelInput();
- const result=preview(e);drag=null;
+ const result=preview(e,true);drag=null;
  if(!result){update();return}
  const {next,snap}=result;
  if(next.length>256){advice='Quá nhiều lớp giấy · Hoàn tác';guide=null;update();return}
@@ -464,7 +491,7 @@ board.onpointerup=e=>{
   settle(start);
  }
 };
-board.onpointercancel=()=>{cancelInput();if(drag){drag=null;update()}};
+board.onpointercancel=e=>{if(drag?.id===e.pointerId){cancelInput();drag=null;update()}};
 function hint(){
  if(drag||won||(!guide&&!hintCount()))return;
  selected=-1;
