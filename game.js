@@ -255,27 +255,25 @@ function draw(ps=won?goal:layers,curled='',live=null){
  const interaction=board.querySelector('#interaction');
  if(drag&&live&&interaction){
   curledPaper(level,live,1,board.querySelector('.paper'));
-  if(!interaction.querySelector('#liveCrease')){
-   interaction.innerHTML=creaseLine(live,true)+(guide?guides(guide,layers,0,live):'');
-  }else{
-   const d=creasePath(live);
-   for(const path of interaction.querySelectorAll('#liveCrease path'))path.setAttribute('d',d);
+  if(!drag.line){
+   interaction.innerHTML=creaseLine({a:[0,-1],b:[0,1]},true)+
+    (guide?guides(guide,layers,0,live):'')+
+    '<g id="snapPoint" pointer-events="none"><circle r="8" fill="#fff" stroke="#6742db" stroke-width="2"/><circle r="4" fill="#6742db"/></g>';
+   drag.line=interaction.querySelectorAll('#liveCrease path');
+   drag.pin=interaction.querySelector('#snapPoint');
   }
-  let pin=interaction.querySelector('#snapPoint');
-  if(!live.pin)pin?.remove();
-  else{
-   if(!pin){
-    interaction.insertAdjacentHTML('beforeend','<g id="snapPoint" pointer-events="none"><circle r="8" fill="#fff" stroke="#6742db" stroke-width="2"/><circle r="4" fill="#6742db"/></g>');
-    pin=interaction.querySelector('#snapPoint');
-   }
-   pin.setAttribute('transform','translate('+live.pin.join(' ')+') scale('+drag.inv.a+')');
-  }
+  const {a,b}=live;
+  const angle=Math.atan2(a[0]-b[0],b[1]-a[1])*180/Math.PI;
+  const transform='translate('+((a[0]+b[0])/2)+' '+((a[1]+b[1])/2)+') rotate('+angle+')';
+  for(const path of drag.line)path.setAttribute('transform',transform);
+  drag.pin.setAttribute('transform',live.pin?'translate('+live.pin.join(' ')+') scale('+drag.inv.a+')':'translate(-1000 -1000)');
   return;
  }
  const paperMarkup=curled||(!won&&selected>=0?layerView(level,ps,selected):paper(level,ps,!won));
  const overlay=won&&!curled?level.face:guide?guides(guide,layers,0,false):'';
  // Preserve the desk, target and drawing transform while dragging.
  if(drag&&interaction){
+  drag.line=null;
   board.querySelector('.paper').curl=null;
   board.querySelector('.paper').innerHTML=paperMarkup;
   interaction.innerHTML=overlay;
@@ -346,8 +344,9 @@ board.onpointerdown=e=>{
  const exact=selected<0&&remaining.find(s=>distance(p,s.a)<3*inv.a&&grabEdge(stack,s.a,.001,false));
  const a=guide&&distance(p,guide.a)<16*inv.a?guide.a:exact?exact.a:edge.a;
  board.setPointerCapture(e.pointerId);
- drag={id:e.pointerId,inv,a,p,vertices:layers.flat(),touch,normal:edge.normal,threshold:(touch?12:8)*inv.a};
- lastMatchTime=-Infinity;lastPreview=null;board.classList.add('dragging');
+ const previewLayers=selected<0?visibleFaces(layers):layers;
+ drag={id:e.pointerId,inv,a,p,previewLayers,vertices:previewLayers.flat(),touch,normal:edge.normal,threshold:(touch?6:8)*inv.a};
+ lastMatchTime=performance.now()-60;lastPreview=null;board.classList.add('dragging');
 };
 // Compare all targets in paper coordinates. A small release margin keeps
 // a captured point steady without blocking a closer target.
@@ -433,7 +432,8 @@ function preview(e,release=false){
  if(tracking){end[0]=b[0];end[1]=b[1]}
  if(distance(a,end)<6)return null;
  drag.lock=hit?.pos;
- const next=snap?Fold.fold(layers,snap.a,snap.b):Fold.fold(layers,a,end,1,selected);
+ const source=release?layers:drag.previewLayers;
+ const next=snap?Fold.fold(source,snap.a,snap.b):Fold.fold(source,a,end,1,selected);
  if(!next.some(p=>p.moving)||next.every(p=>p.moving))return null;
  if(next.some(p=>p.some(([x,y])=>Math.max(Math.abs(x),Math.abs(y))>240)))return null;
  const fold={next,snap,a:snap?.a||a,b:snap?.b||end,pin};
@@ -463,16 +463,23 @@ board.onpointermove=e=>{
 board.onpointerup=e=>{
  if(drag?.id!==e.pointerId)return;
  cancelInput();
+ const previewLayers=drag.previewLayers;
  const result=preview(e,true);drag=null;
  if(!result){update();return}
  const {next,snap}=result;
  if(next.length>256){advice='Quá nhiều lớp giấy · Hoàn tác';guide=null;update();return}
  const oldView=$('#drawing').getAttribute('transform');
+ const animation=previewLayers===layers?result:{...result,next:Fold.fold(previewLayers,result.a,result.b)};
  saveState(false,[result.a,result.b,remaining.indexOf(snap)]);selected=-1;
  layers=next;remaining=snap?remaining.filter(s=>s!==snap):[];
  guide=null;advice='';paperSound();update();
  if(!reduced.matches){
-  const endView=$('#drawing').getAttribute('transform'),start=performance.now();
+  const drawing=$('#drawing'),endView=drawing.getAttribute('transform');
+  drawing.setAttribute('transform',oldView);
+  const host=drawing.querySelector('.paper');
+  host.style.filter='none';
+  drawing.querySelector('#interaction').replaceChildren();
+  const start=performance.now();
   function settle(now){
    const t=Math.min(1,(now-start)/215);
    if(t>=1){
@@ -484,8 +491,7 @@ board.onpointerup=e=>{
     }
     return;
    }
-   draw(layers,curledPaper(level,result,(1-t)**2));
-   $('#drawing').setAttribute('transform',oldView);
+   curledPaper(level,animation,(1-t)**2,host);
    settling=requestAnimationFrame(settle);
   }
   settle(start);

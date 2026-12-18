@@ -1,4 +1,30 @@
 'use strict';
+// Identical footprints expose only the top face and, after reflection,
+// the bottom face. Keep both in stack order, leaving game state intact.
+function visibleFaces(stack){
+ if(stack.length<3)return stack;
+ const faces=new Map(),keep=new Set();
+ stack.forEach((poly,i)=>{
+  const key=poly.map(([x,y])=>Math.round(x*1e6)+','+Math.round(y*1e6)).sort().join('|');
+  if(!faces.has(key))keep.add(i);
+  faces.set(key,i);
+ });
+ for(const i of faces.values())keep.add(i);
+ const unique=stack.filter((_,i)=>keep.has(i));
+ if(unique.length<6)return unique;
+ // A convex face enclosing all vertices also covers the entire polygon.
+ // Test against a few outer faces on either side to bound work on touch-down.
+ const bounds=unique.map(p=>Fold.bounds([p]));
+ function hidden(i,step){
+  const [x,y,X,Y]=bounds[i];
+  for(let j=step>0?unique.length-1:0;j!==i&&Math.abs(j-(step>0?unique.length-1:0))<8;j-=step){
+   const [a,b,A,B]=bounds[j];
+   if(a<=x&&b<=y&&A>=X&&B>=Y&&unique[i].every(pt=>Match.contains([unique[j]],pt)))return true;
+  }
+  return false;
+ }
+ return unique.filter((_,i)=>!hidden(i,1)||!hidden(i,-1));
+}
 // The sheet wraps around a half cylinder. Both halves already lie on
 // the same side of the crease in the flat solution. Map their distances
 // back to the cylinder's projected arc, keeping the grabbed tip fixed.
@@ -12,13 +38,14 @@ function curledPaper(l,fold,amount,host=null){
   const path=[];
   for(let i=0;i<poly.length;i++){
    const p=poly[i],q=poly[(i+1)%poly.length],u=depth(p),v=depth(q);
-   const ts=[0];
-   for(let j=0;j<=10;j++){
-    const t=(j*h/10-u)/(v-u);
-    if(t>0&&t<1)ts.push(t);
-   }
-   for(const t of ts.sort((x,y)=>x-y)){
-    const d=u+(v-u)*t,offset=d>=h?0:d-h+radius*Math.cos(d/radius);
+   const shift=u>=h?0:u-h+radius*Math.cos(u/radius);
+   path.push([p[0]+nx*shift,p[1]+ny*shift]);
+   if(u===v||Math.min(u,v)>=h)continue;
+   const count=radius>10?6:4;
+   for(let j=0;j<=count;j++){
+    const d=(v>u?j:count-j)*h/count,t=(d-u)/(v-u);
+    if(t<=0||t>=1)continue;
+    const offset=d-h+radius*Math.cos(d/radius);
     path.push([p[0]+(q[0]-p[0])*t+nx*offset,p[1]+(q[1]-p[1])*t+ny*offset]);
    }
   }
