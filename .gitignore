@@ -1,0 +1,6 @@
+.qa/
+.vercel/
+public/
+Gap-Giay.html
+node_modules/
+.env*

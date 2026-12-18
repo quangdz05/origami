@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gấp Giấy • Origami</title>
+<link rel="stylesheet" href="style.css">
+<body class="atHome">
+<svg class="defs" xmlns="http://www.w3.org/2000/svg">
+ <defs>
+ <pattern id="desk" patternUnits="userSpaceOnUse" width="100" height="100"><path d="M0 0H100V100H0Z" fill="none" stroke="#b4c9e8"/><circle r="3" fill="#a6bddf"/></pattern>
+ <pattern id="ruled" patternUnits="userSpaceOnUse" width="100" height="100">
+  <path d="M25 0V100M50 0V100M75 0V100M0 25H100M0 50H100M0 75H100" stroke="#473251" stroke-opacity=".105" stroke-width=".9"/>
+  <path d="M0 0H100V100H0Z" fill="none" stroke="#473251" stroke-opacity=".18" stroke-width="1.35"/>
+ </pattern>
+ <marker id="arrow" viewBox="0 0 20 20" refX="15" refY="10" markerWidth="6" markerHeight="6" orient="auto"><path d="M4 2 16 10 4 18" fill="none" stroke="#513258" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></marker>
+ </defs>
+</svg>
+<div class="decor" aria-hidden="true">
+ <svg class="plane" viewBox="0 0 320 180"><path d="M316 -8C328 100 153 113 177 62S274 112 91 129" fill="none" stroke="#b4a6f0" stroke-width="2.5" stroke-dasharray="6 8" stroke-linecap="round"/>
+ <path fill="#b6a6fa" d="M6 110 110 90 68 160 55 134Z"/><path fill="#8d78e4" d="M6 110 77 121 68 160 55 134Z"/><path fill="#d2c6ff" d="M6 110 96 136 68 160Z"/></svg>
+ <svg class="boat" viewBox="0 0 320 175"><g transform="rotate(-12 150 90)"><path fill="#ccc1ff" d="M67 86 149 17 219 86Z"/><path fill="#ae9af9" d="M149 17 139 100 219 86Z"/><path fill="#9482df" d="M42 69 245 67 202 134 89 134Z"/><path fill="#c4b5ff" d="M42 69 202 134 89 134Z"/><path fill="#ad98f6" d="M245 67 89 134 202 134Z"/></g></svg>
+ <i></i><i></i><i></i><i></i><i></i>
+</div>
+<section id="home" aria-labelledby="gameTitle">
+ <div class="homeStack">
+  <svg class="crane" viewBox="0 0 360 190" aria-hidden="true">
+   <ellipse cx="177" cy="177" rx="74" ry="6" fill="#ddd7fa"/>
+   <g transform="translate(6 0)">
+    <path fill="#9c82ff" d="M116 99 240 12 202 112Z"/>
+    <path fill="#704de0" d="M152 110 240 12 183 121Z"/>
+    <path fill="#9876fa" d="M39 75 153 110 178 157Z"/>
+    <path fill="#5936bf" d="M39 75 159 119 160 108Z"/>
+    <path fill="#7752ed" d="M175 157 258 40 276 48 218 129Z"/>
+    <path fill="#ab91ff" d="M175 157 258 40 205 100Z"/>
+    <path fill="#ffb568" d="M258 40 293 44 320 82 276 57Z"/>
+    <path fill="#ee8850" d="M276 57 293 44 320 82Z"/>
+    <path fill="#c3b3ff" d="M55 13 205 100 146 122Z"/>
+    <path fill="#997afb" d="M55 13 172 111 146 122Z"/>
+    <path fill="#6036c7" d="M146 122 205 100 175 157Z"/>
+    <path fill="#8059ed" d="M146 122 175 157 116 118Z"/>
+   </g>
+   <path fill="#ffbd48" d="m38 112 4 12 12 4-12 4-4 12-4-12-12-4 12-4zm272-106 3 9 9 3-9 3-3 9-3-9-9-3 9-3z"/>
+   <path fill="#a38bff" d="m298 109 5 14 14 5-14 5-5 14-5-14-14-5 14-5zM145 9l3 9 9 3-9 3-3 9-3-9-9-3 9-3z"/>
+  </svg>
+  <div id="gameTitle" role="heading" aria-level="1">Gấp <em>Giấy</em></div>
+  <div class="score" id="homeStars"></div>
+  <button id="resume"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 4q0-3 3-1l13 8q2 1 0 3L8 22q-3 2-3-1Z"/></svg><span><span id="resumeLabel">Bắt đầu chơi</span><small id="resumeName"></small></span></button>
+  <button id="chooseLevel">Chọn màn chơi</button>
+  <button id="settings">Cài đặt âm thanh</button>
+  <button id="learn">Hướng dẫn cách gấp</button>
+ </div>
+</section>
+<header>
+ <button class="logo" id="goHome" aria-label="Màn hình chính" title="Màn hình chính"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/></svg>Gấp Giấy</button>
+ <button id="grid" aria-label="Đường kẻ" title="Bật hoặc tắt đường kẻ"><svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8"><rect x="2" y="2" width="20" height="20" rx="3"/><path d="M9 2V22M15 2V22M2 9H22M2 15H22"/></svg><span>Đường kẻ</span></button>
+ <div class="score" id="total" aria-live="polite"></div>
+ <button id="music" aria-label="Nhạc nền" title="Nhạc nền"></button>
+ <button id="sound" aria-label="Hiệu ứng âm thanh" title="Hiệu ứng âm thanh"></button>
+ <button id="menu"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="2" width="8.5" height="8.5" rx="2.4"/><rect x="13.5" y="2" width="8.5" height="8.5" rx="2.4"/><rect x="2" y="13.5" width="8.5" height="8.5" rx="2.4"/><rect x="13.5" y="13.5" width="8.5" height="8.5" rx="2.4"/></svg>Màn chơi</button>
+</header>
+<main>
+ <aside><div id="preview"></div><div class="info"><span id="number"></span><h1></h1><div id="bars"></div><div id="step"></div><div id="par"></div></div></aside>
+ <svg id="board" viewBox="-246 -246 492 492" role="button" tabindex="0" aria-label="Gấp giấy"></svg>
+ <nav>
+ <button id="flip"><span data-icon="M12 2v3m0 4v6m0 4v3M8 5 2 9v10l6-3ZM16 5l6 4v10l-6-3Z"></span>Lật mặt</button>
+ <button id="layer"><span data-icon="M2 8l10-5 10 5-10 5ZM2 12l10 5 10-5M2 16l10 5 10-5"></span><strong>Tất cả lớp</strong></button>
+ <button id="undo"><span data-icon="M9 5 3 11l6 6M3 11h12a6 6 0 0 1 6 6v2"></span>Hoàn tác</button>
+ <button id="reset"><span data-icon="M3 4v6h6M3.5 9a9 9 0 1 1 .7 8"></span>Gấp lại</button>
+ <button id="hint"><span data-icon="M9 17c0-4-4-4-4-9a7 7 0 1 1 14 0c0 5-4 5-4 9ZM10 21h4M12 17v-6m-2-2 2 2 2-2"></span><strong>Gợi ý</strong></button>
+ </nav>
+</main>
+<footer><button id="instruction" aria-live="polite"></button></footer>
+<dialog><div class="row"><h2>Màn chơi</h2><div class="score" id="menuStars"></div><button id="close" aria-label="Đóng">×</button></div>
+<div id="modes"><button>Gấp tạo hình</button><button>Gấp theo khung</button></div><div id="list"></div></dialog>
+<dialog id="picker"><div class="row"><h2>Chọn lớp giấy</h2><button id="dismiss" aria-label="Đóng">×</button></div><div id="choices"></div></dialog>
+<dialog id="result" aria-labelledby="verdict">
+ <button id="seePaper" aria-label="Xem hình đã gấp">×</button>
+ <div id="resultName"></div>
+ <h2 id="verdict"></h2>
+ <div id="rating" role="img"></div>
+ <div id="stats"></div>
+ <div id="nextGoal"></div>
+ <div class="actions"><button id="again">Gấp lại</button><button id="forward" autofocus></button></div>
+</dialog>
+<dialog id="audioSettings" aria-labelledby="audioTitle">
+ <div class="row"><h2 id="audioTitle">Cài đặt âm thanh</h2><button id="closeSettings" aria-label="Đóng">×</button></div>
+ <button id="homeMusic" role="switch">Nhạc nền</button>
+ <button id="homeSound" role="switch">Hiệu ứng âm thanh</button>
+</dialog>
+<dialog id="tutorial" aria-labelledby="lessonTitle">
+ <div id="lessonStep"></div><h2 id="lessonTitle"></h2>
+ <svg id="practice" viewBox="-245 -245 490 490" aria-label="Kéo từ chấm tím tới vòng tròn"></svg>
+ <p id="lessonText" aria-live="polite"></p>
+ <button id="lessonNext" hidden>Tiếp theo →</button>
+ <button id="skipLesson">Bỏ qua hướng dẫn</button>
+</dialog>
+<script src="engine.js"></script><script src="levels.js"></script><script src="motion.js"></script><script src="frames.js"></script><script src="game.js"></script><script src="audio.js"></script><script src="tutorial.js"></script>
+</body></html>
